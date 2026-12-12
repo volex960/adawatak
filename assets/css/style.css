@@ -272,3 +272,5 @@ details .body{padding:0 16px 14px;color:var(--ink-2)}
 
 .skip{position:absolute;inset-inline-start:-9999px}
 .skip:focus{inset-inline-start:12px;top:10px;background:var(--card);padding:8px 14px;border-radius:8px;z-index:99}
+
+.aw-card[hidden]{display:none}
