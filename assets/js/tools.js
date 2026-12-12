@@ -285,7 +285,7 @@
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', bootTool);
   } else {
-    bootTool();
+    setTimeout(bootTool, 0);
   }
 })();
 
