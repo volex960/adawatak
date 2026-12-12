@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>استخراج الصور من PDF أونلاين مجانًا — أدواتك</title>
+<meta name="description" content="استخرج الصور من ملف PDF أونلاين: الأداة بتجيب الصور المدمجة في الصفحات وتنزّلها كملفات PNG في ملف مضغوط واحد.">
+<link rel="canonical" href="https://adawatak.surge.sh/tools/istikhraj-suwar-pdf/">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<meta name="theme-color" content="#0b6b5b">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="أدواتك">
+<meta property="og:locale" content="ar_EG">
+<meta property="og:title" content="استخراج الصور من PDF أونلاين مجانًا — أدواتك">
+<meta property="og:description" content="استخرج الصور من ملف PDF أونلاين: الأداة بتجيب الصور المدمجة في الصفحات وتنزّلها كملفات PNG في ملف مضغوط واحد.">
+<meta property="og:url" content="https://adawatak.surge.sh/tools/istikhraj-suwar-pdf/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="استخراج الصور من PDF أونلاين مجانًا — أدواتك">
+<meta name="twitter:description" content="استخرج الصور من ملف PDF أونلاين: الأداة بتجيب الصور المدمجة في الصفحات وتنزّلها كملفات PNG في ملف مضغوط واحد.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../../assets/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/css/style.css">
+<script src="../../assets/lib/jszip.min.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"استخراج الصور من PDF","url":"https://adawatak.surge.sh/tools/istikhraj-suwar-pdf/","applicationCategory":"UtilitiesApplication","operatingSystem":"Any (متصفح حديث)","inLanguage":"ar","description":"استخرج الصور من ملف PDF أونلاين: الأداة بتجيب الصور المدمجة في الصفحات وتنزّلها كملفات PNG في ملف مضغوط واحد.","offers":{"@type":"Offer","price":"0","priceCurrency":"EGP"},"featureList":["الأداة بتمشي على عناصر الرسم في كل صفحة وتلقط الصور المدمجة (مش بترسم الصفحة كلها).","كل صورة بتتحول لـ PNG بحجمها الأصلي اللي جوه الملف، والصور المكررة بتتحسب مرة واحدة.","لو الملف صفحاته ماسحة (صورة لكل صفحة)، النتيجة هتكون صورة لكل صفحة."],"isAccessibleForFree":true}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"الرئيسية","item":"https://adawatak.surge.sh/"},{"@type":"ListItem","position":2,"name":"أدوات PDF","item":"https://adawatak.surge.sh/#pdf"},{"@type":"ListItem","position":3,"name":"استخراج الصور من PDF","item":"https://adawatak.surge.sh/tools/istikhraj-suwar-pdf/"}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"ليه طلعت صور أقل من المتوقع؟","acceptedAnswer":{"@type":"Answer","text":"الصور اللي مرسومة كأشكال أو أيقونات متجهة (vector) مش صور مدمجة، فمش بتتستخرج. جرّب أداة «PDF إلى صور» لو عايز كل صفحة كصورة."}},{"@type":"Question","name":"الصور بجودتها الأصلية؟","acceptedAnswer":{"@type":"Answer","text":"أيوه، بنفس دقة الصورة المخزنة جوه الملف."}},{"@type":"Question","name":"بيشتغل مع الملفات الكبيرة؟","acceptedAnswer":{"@type":"Answer","text":"أيوه، بس خد وقت أطول لأن كل صفحة بتتحلل."}}]}</script>
+</head>
+<body data-tool="istikhraj-suwar-pdf">
+<a class="skip" href="#main">تخطَّ إلى المحتوى</a>
+<header class="site-header">
+  <div class="wrap">
+    <a class="logo" href="../../"><span class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0 5 5L21 12l-9 9-3-3 9-9z"/><path d="M6 18l3 3"/><path d="M3 21l3-3"/></svg></span><span>أدواتك</span></a>
+    <nav class="nav" aria-label="القائمة الرئيسية">
+      <a href="../../">الرئيسية</a>
+      <a href="../../#pdf" class="active" aria-current="page">أدوات PDF</a>
+      <a href="../../#img">أدوات الصور</a>
+      <a href="../../#text">أدوات النصوص</a>
+      <a href="../../about/">عن الموقع</a>
+    </nav>
+  </div>
+</header>
+<main id="main" class="wrap">
+  <nav class="crumbs" aria-label="مسار التنقل">
+    <a href="../../">الرئيسية</a><span aria-hidden="true">›</span><a href="../../#pdf">أدوات PDF</a><span aria-hidden="true">›</span><span>استخراج الصور من PDF</span>
+  </nav>
+  <div class="tool-layout">
+    <div class="tool-main">
+      <h1>استخراج الصور من PDF</h1>
+      <p class="lead">طلّع الصور المدمجة جوه ملف PDF كملفات PNG منفصلة.</p>
+      <div class="ad-slot" id="ad-top" aria-hidden="true"><span>مساحة إعلانية</span></div>
+      <section class="panel" aria-label="الأداة">
+        <div id="tui"><div class="drop" id="drop">
+  <p class="big">اسحب ملف PDF هنا</p>
+  <p class="hint">ملف واحد — الناتج صور PNG في ZIP</p>
+  <input type="file" id="files" accept="application/pdf,.pdf" hidden>
+  <button class="btn btn-ghost" id="pick" type="button">اختيار ملف</button>
+</div>
+<p class="file-meta" id="meta"></p>
+<div class="field">
+  <label for="minSize">أقل مقاس للصورة (بكسل)</label>
+  <select id="minSize">
+    <option value="0" selected>كل الصور</option>
+    <option value="120">تجاهل الصور الصغيرة (أقل من 120)</option>
+    <option value="300">الصور الكبيرة بس (أكبر من 300)</option>
+  </select>
+</div></div>
+        <div class="btn-row"><button class="btn btn-primary" id="run" type="button">استخراج الصور</button></div>
+        <div class="status" id="status" role="status" aria-live="polite"></div>
+        <div class="result" id="result"></div>
+      </section>
+      <section class="panel prose" aria-labelledby="how-h">
+        <h2 id="how-h">إزاي استخراج الصور من PDF بيشتغل؟</h2>
+        <ul><li>الأداة بتمشي على عناصر الرسم في كل صفحة وتلقط الصور المدمجة (مش بترسم الصفحة كلها).</li><li>كل صورة بتتحول لـ PNG بحجمها الأصلي اللي جوه الملف، والصور المكررة بتتحسب مرة واحدة.</li><li>لو الملف صفحاته ماسحة (صورة لكل صفحة)، النتيجة هتكون صورة لكل صفحة.</li></ul>
+        <p class="hint">الملفات بتتعالج بالكامل في المتصفح — مفيش أي رفع لأي سيرفر، ومفيش تسجيل ولا علامة مائية على النتيجة.</p>
+      </section>
+      <section class="panel prose" aria-labelledby="faq-h">
+        <h2 id="faq-h">أسئلة شائعة</h2>
+        <details><summary>ليه طلعت صور أقل من المتوقع؟</summary><div class="body">الصور اللي مرسومة كأشكال أو أيقونات متجهة (vector) مش صور مدمجة، فمش بتتستخرج. جرّب أداة «PDF إلى صور» لو عايز كل صفحة كصورة.</div></details><details><summary>الصور بجودتها الأصلية؟</summary><div class="body">أيوه، بنفس دقة الصورة المخزنة جوه الملف.</div></details><details><summary>بيشتغل مع الملفات الكبيرة؟</summary><div class="body">أيوه، بس خد وقت أطول لأن كل صفحة بتتحلل.</div></details>
+      </section>
+    </div>
+    <aside class="side">
+      <div class="ad-slot" id="ad-side" aria-hidden="true"><span>مساحة إعلانية</span></div>
+      <div class="panel">
+        <h2>أدوات تانية في نفس القسم</h2>
+        <ul><li><a href="../damj-pdf/">دمج ملفات PDF</a></li><li><a href="../taqsim-pdf/">تقسيم ملف PDF</a></li><li><a href="../daght-pdf/">ضغط ملف PDF</a></li><li><a href="../pdf-ila-suwar/">PDF إلى صور</a></li><li><a href="../suwar-ila-pdf/">صور إلى PDF</a></li></ul>
+      </div>
+      <div class="panel">
+        <h2>ملاحظات</h2>
+        <ul>
+          <li>مفيش رفع للملفات: كل حاجة على جهازك.</li>
+          <li>مجاني بالكامل ومن غير تسجيل.</li>
+          <li>يشتغل على الموبايل والكمبيوتر.</li>
+        </ul>
+      </div>
+    </aside>
+  </div>
+</main>
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="foot-grid">
+      <div style="max-width:340px">
+        <div class="logo" style="margin-bottom:10px"><span class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0 5 5L21 12l-9 9-3-3 9-9z"/><path d="M6 18l3 3"/><path d="M3 21l3-3"/></svg></span><span>أدواتك</span></div>
+        <p>أدوات مجانية تشتغل جوه متصفحك. مفيش تسجيل، مفيش رفع للملفات، ومفيش علامة مائية.</p>
+      </div>
+      <div class="cols">
+        <div><h4>الأقسام</h4><ul><li><a href="../../#pdf">أدوات PDF</a></li><li><a href="../../#img">أدوات الصور</a></li><li><a href="../../#text">أدوات النصوص</a></li></ul></div>
+        <div><h4>أدوات شائعة</h4><ul><li><a href="../../tools/damj-pdf/">دمج ملفات PDF</a></li><li><a href="../../tools/taqsim-pdf/">تقسيم ملف PDF</a></li><li><a href="../../tools/daght-pdf/">ضغط ملف PDF</a></li><li><a href="../../tools/pdf-ila-suwar/">PDF إلى صور</a></li><li><a href="../../tools/suwar-ila-pdf/">صور إلى PDF</a></li><li><a href="../../tools/tadwir-safahat/">تدوير صفحات PDF</a></li></ul></div>
+        <div><h4>الموقع</h4><ul>
+          <li><a href="../../about/">عن الموقع</a></li>
+          <li><a href="../../privacy/">سياسة الخصوصية</a></li>
+          <li><a href="../../contact/">اتصل بنا</a></li>
+        </ul></div>
+      </div>
+    </div>
+    <div class="copy">
+      <span>© 2026 أدواتك — كل الأدوات مجانية.</span>
+      <span>الملفات بتتعالج على جهازك ومبتترفعش على أي سيرفر.</span>
+    </div>
+  </div>
+</footer>
+</body>
+</html>
+<script>window.SITE_ROOT = '../../';</script>
+<script src="../../assets/js/tools.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>حماية PDF بباسورد أونلاين مجانًا — أدواتك</title>
+<meta name="description" content="احمِ ملف PDF بكلمة سر أونلاين بتشفير AES-256. تحدد الباسورد وتسمح أو تمنع الطباعة والنسخ، والملف يتقفل قبل ما يتحفظ على جهازك.">
+<link rel="canonical" href="https://adawatak.surge.sh/tools/himayat-pdf/">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<meta name="theme-color" content="#0b6b5b">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="أدواتك">
+<meta property="og:locale" content="ar_EG">
+<meta property="og:title" content="حماية PDF بباسورد أونلاين مجانًا — أدواتك">
+<meta property="og:description" content="احمِ ملف PDF بكلمة سر أونلاين بتشفير AES-256. تحدد الباسورد وتسمح أو تمنع الطباعة والنسخ، والملف يتقفل قبل ما يتحفظ على جهازك.">
+<meta property="og:url" content="https://adawatak.surge.sh/tools/himayat-pdf/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="حماية PDF بباسورد أونلاين مجانًا — أدواتك">
+<meta name="twitter:description" content="احمِ ملف PDF بكلمة سر أونلاين بتشفير AES-256. تحدد الباسورد وتسمح أو تمنع الطباعة والنسخ، والملف يتقفل قبل ما يتحفظ على جهازك.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../../assets/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/css/style.css">
+<script src="../../assets/lib/pdf-lib.min.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"حماية PDF بباسورد","url":"https://adawatak.surge.sh/tools/himayat-pdf/","applicationCategory":"UtilitiesApplication","operatingSystem":"Any (متصفح حديث)","inLanguage":"ar","description":"احمِ ملف PDF بكلمة سر أونلاين بتشفير AES-256. تحدد الباسورد وتسمح أو تمنع الطباعة والنسخ، والملف يتقفل قبل ما يتحفظ على جهازك.","offers":{"@type":"Offer","price":"0","priceCurrency":"EGP"},"featureList":["الملف بيتقفل بتشفير AES-256 (المعيار الحديث) جوه المتصفح، ومفتاح التشفير بيتولد من كلمة السر اللي كتبتها.","الصلاحيات اللي تختارها بتتحدد جوه الملف: الطباعة والنسخ.","الملف المقفول بيتفتح عادي بكلمة السر في أي قارئ PDF حديث."],"isAccessibleForFree":true}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"الرئيسية","item":"https://adawatak.surge.sh/"},{"@type":"ListItem","position":2,"name":"أدوات PDF","item":"https://adawatak.surge.sh/#pdf"},{"@type":"ListItem","position":3,"name":"حماية PDF بباسورد","item":"https://adawatak.surge.sh/tools/himayat-pdf/"}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"الكلمة بتتبعت لأي مكان؟","acceptedAnswer":{"@type":"Answer","text":"لأ. كل حاجة بتتم في الصفحة على جهازك، والملف بيتحفظ مقفول قبل ما ينزل."}},{"@type":"Question","name":"نسيت كلمة السر، أعمل إيه؟","acceptedAnswer":{"@type":"Answer","text":"مفيش استرجاع. ده الهدف من التشفير نفسه — احتفظ بنسخة من الملف الأصلي وكلمة السر."}},{"@type":"Question","name":"بيشتغل على الموبايل؟","acceptedAnswer":{"@type":"Answer","text":"أيوه، والملف المقفول بيتفتح في قارئ PDF على الموبايل بكلمة السر."}}]}</script>
+</head>
+<body data-tool="himayat-pdf">
+<a class="skip" href="#main">تخطَّ إلى المحتوى</a>
+<header class="site-header">
+  <div class="wrap">
+    <a class="logo" href="../../"><span class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0 5 5L21 12l-9 9-3-3 9-9z"/><path d="M6 18l3 3"/><path d="M3 21l3-3"/></svg></span><span>أدواتك</span></a>
+    <nav class="nav" aria-label="القائمة الرئيسية">
+      <a href="../../">الرئيسية</a>
+      <a href="../../#pdf" class="active" aria-current="page">أدوات PDF</a>
+      <a href="../../#img">أدوات الصور</a>
+      <a href="../../#text">أدوات النصوص</a>
+      <a href="../../about/">عن الموقع</a>
+    </nav>
+  </div>
+</header>
+<main id="main" class="wrap">
+  <nav class="crumbs" aria-label="مسار التنقل">
+    <a href="../../">الرئيسية</a><span aria-hidden="true">›</span><a href="../../#pdf">أدوات PDF</a><span aria-hidden="true">›</span><span>حماية PDF بباسورد</span>
+  </nav>
+  <div class="tool-layout">
+    <div class="tool-main">
+      <h1>حماية PDF بباسورد</h1>
+      <p class="lead">اقفل الملف بكلمة سر بتختارها، مع تحكم في الطباعة والنسخ.</p>
+      <div class="ad-slot" id="ad-top" aria-hidden="true"><span>مساحة إعلانية</span></div>
+      <section class="panel" aria-label="الأداة">
+        <div id="tui"><div class="drop" id="drop">
+  <p class="big">اسحب ملف PDF هنا</p>
+  <p class="hint">ملف واحد — التشفير بيتم على جهازك</p>
+  <input type="file" id="files" accept="application/pdf,.pdf" hidden>
+  <button class="btn btn-ghost" id="pick" type="button">اختيار ملف</button>
+</div>
+<p class="file-meta" id="meta"></p>
+<div class="field">
+  <label for="pass">كلمة السر</label>
+  <input type="password" id="pass" autocomplete="new-password" placeholder="اكتب كلمة سر قوية">
+  <p class="hint">مفيش أي مكان بيحفظ الكلمة دي. لو نسيتها، الملف مش هيتفتح — احفظها في مكان آمن.</p>
+</div>
+<label class="check"><input type="checkbox" id="allowPrint" checked> السماح بالطباعة</label>
+<label class="check"><input type="checkbox" id="allowCopy"> السماح بنسخ النص</label></div>
+        <div class="btn-row"><button class="btn btn-primary" id="run" type="button">قفل الملف</button></div>
+        <div class="status" id="status" role="status" aria-live="polite"></div>
+        <div class="result" id="result"></div>
+      </section>
+      <section class="panel prose" aria-labelledby="how-h">
+        <h2 id="how-h">إزاي حماية PDF بباسورد بيشتغل؟</h2>
+        <ul><li>الملف بيتقفل بتشفير AES-256 (المعيار الحديث) جوه المتصفح، ومفتاح التشفير بيتولد من كلمة السر اللي كتبتها.</li><li>الصلاحيات اللي تختارها بتتحدد جوه الملف: الطباعة والنسخ.</li><li>الملف المقفول بيتفتح عادي بكلمة السر في أي قارئ PDF حديث.</li></ul>
+        <p class="hint">الملفات بتتعالج بالكامل في المتصفح — مفيش أي رفع لأي سيرفر، ومفيش تسجيل ولا علامة مائية على النتيجة.</p>
+      </section>
+      <section class="panel prose" aria-labelledby="faq-h">
+        <h2 id="faq-h">أسئلة شائعة</h2>
+        <details><summary>الكلمة بتتبعت لأي مكان؟</summary><div class="body">لأ. كل حاجة بتتم في الصفحة على جهازك، والملف بيتحفظ مقفول قبل ما ينزل.</div></details><details><summary>نسيت كلمة السر، أعمل إيه؟</summary><div class="body">مفيش استرجاع. ده الهدف من التشفير نفسه — احتفظ بنسخة من الملف الأصلي وكلمة السر.</div></details><details><summary>بيشتغل على الموبايل؟</summary><div class="body">أيوه، والملف المقفول بيتفتح في قارئ PDF على الموبايل بكلمة السر.</div></details>
+      </section>
+    </div>
+    <aside class="side">
+      <div class="ad-slot" id="ad-side" aria-hidden="true"><span>مساحة إعلانية</span></div>
+      <div class="panel">
+        <h2>أدوات تانية في نفس القسم</h2>
+        <ul><li><a href="../damj-pdf/">دمج ملفات PDF</a></li><li><a href="../taqsim-pdf/">تقسيم ملف PDF</a></li><li><a href="../daght-pdf/">ضغط ملف PDF</a></li><li><a href="../pdf-ila-suwar/">PDF إلى صور</a></li><li><a href="../suwar-ila-pdf/">صور إلى PDF</a></li></ul>
+      </div>
+      <div class="panel">
+        <h2>ملاحظات</h2>
+        <ul>
+          <li>مفيش رفع للملفات: كل حاجة على جهازك.</li>
+          <li>مجاني بالكامل ومن غير تسجيل.</li>
+          <li>يشتغل على الموبايل والكمبيوتر.</li>
+        </ul>
+      </div>
+    </aside>
+  </div>
+</main>
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="foot-grid">
+      <div style="max-width:340px">
+        <div class="logo" style="margin-bottom:10px"><span class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0 5 5L21 12l-9 9-3-3 9-9z"/><path d="M6 18l3 3"/><path d="M3 21l3-3"/></svg></span><span>أدواتك</span></div>
+        <p>أدوات مجانية تشتغل جوه متصفحك. مفيش تسجيل، مفيش رفع للملفات، ومفيش علامة مائية.</p>
+      </div>
+      <div class="cols">
+        <div><h4>الأقسام</h4><ul><li><a href="../../#pdf">أدوات PDF</a></li><li><a href="../../#img">أدوات الصور</a></li><li><a href="../../#text">أدوات النصوص</a></li></ul></div>
+        <div><h4>أدوات شائعة</h4><ul><li><a href="../../tools/damj-pdf/">دمج ملفات PDF</a></li><li><a href="../../tools/taqsim-pdf/">تقسيم ملف PDF</a></li><li><a href="../../tools/daght-pdf/">ضغط ملف PDF</a></li><li><a href="../../tools/pdf-ila-suwar/">PDF إلى صور</a></li><li><a href="../../tools/suwar-ila-pdf/">صور إلى PDF</a></li><li><a href="../../tools/tadwir-safahat/">تدوير صفحات PDF</a></li></ul></div>
+        <div><h4>الموقع</h4><ul>
+          <li><a href="../../about/">عن الموقع</a></li>
+          <li><a href="../../privacy/">سياسة الخصوصية</a></li>
+          <li><a href="../../contact/">اتصل بنا</a></li>
+        </ul></div>
+      </div>
+    </div>
+    <div class="copy">
+      <span>© 2026 أدواتك — كل الأدوات مجانية.</span>
+      <span>الملفات بتتعالج على جهازك ومبتترفعش على أي سيرفر.</span>
+    </div>
+  </div>
+</footer>
+</body>
+</html>
+<script>window.SITE_ROOT = '../../';</script>
+<script src="../../assets/js/tools.js" defer></script>
+</body>
+</html>

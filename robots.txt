@@ -2,4 +2,4 @@ User-agent: *
 Allow: /
 Disallow: /404.html
 
-Sitemap: https://volex960.github.io/adawatak/sitemap.xml
+Sitemap: https://adawatak.surge.sh/sitemap.xml

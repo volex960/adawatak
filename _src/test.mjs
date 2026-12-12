@@ -347,7 +347,7 @@ const main = async () => {
     const cards = await page.$$eval('.card', els => els.length);
     await page.type('#q', 'ضغط');
     const visible = await page.$$eval('.card:not([hidden])', els => els.map(e => e.querySelector('h3').textContent));
-    ok('home search', cards === 15 && visible.length >= 2 && visible.length < 15, `${cards} cards, filtered=${JSON.stringify(visible)}`);
+    ok('home search', cards >= 30 && visible.length >= 2 && visible.length < 15, `${cards} cards, filtered=${JSON.stringify(visible)}`);
     for (const p of ['/about/', '/privacy/', '/contact/', '/sitemap.xml', '/robots.txt', '/ads.txt']) {
       const resp = await page.goto(BASE + p, { waitUntil: 'domcontentloaded' });
       ok('page ' + p, resp.status() === 200, 'status ' + resp.status());

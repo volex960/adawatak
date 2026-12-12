@@ -691,6 +691,399 @@
   };
 })();
 
+/* أدوات PDF — الدفعة التانية */
+(function () {
+  'use strict';
+  var App = window.App, $ = App.$;
+
+  function Doc() {
+    if (!window.PDFLib) throw new Error('مكتبة PDF لسه بتتحمل، جرّب تاني بعد لحظة');
+    return window.PDFLib.PDFDocument;
+  }
+  function singlePdf(onReady) {
+    App.wireDrop({
+      multiple: false,
+      accept: /pdf$/i,
+      onFiles: async function (files) {
+        var f = files[0];
+        var meta = $('#meta');
+        if (meta) meta.textContent = f.name + ' — ' + App.fmtBytes(f.size);
+        App.clearResult();
+        App.status('الملف جاهز.', 'info');
+        try { await onReady(f); } catch (e) { App.status('مش قادر يفتح الملف: ' + (e.message || e), 'err'); }
+      }
+    });
+  }
+
+  /* ---------- 1) ترتيب الصفحات ---------- */
+  App.tools['tartib-safahat'] = function () {
+    var file = null, total = 0;
+    singlePdf(async function (f) {
+      file = f;
+      var d = await Doc().load(await App.readBuf(f), { ignoreEncryption: true });
+      total = d.getPageCount();
+      $('#meta').textContent = f.name + ' — ' + total + ' صفحة';
+      $('#order').value = '';
+      App.status('الملف فيه ' + total + ' صفحة. اكتب الترتيب الجديد.', 'info');
+    });
+    $('#reverse').addEventListener('click', function () {
+      if (!total) return;
+      var a = [];
+      for (var i = total; i >= 1; i--) a.push(i);
+      $('#order').value = a.join(',');
+    });
+    $('#run').addEventListener('click', async function () {
+      if (!file) { App.status('اختار ملف PDF الأول.', 'err'); return; }
+      App.clearResult(); App.busy(true, 'بيتم الترتيب...');
+      try {
+        var D = Doc();
+        var src = await D.load(await App.readBuf(file), { ignoreEncryption: true });
+        var n = src.getPageCount();
+        var order = App.parseRanges($('#order').value, n);
+        var out = await D.create();
+        var copied = await out.copyPages(src, order.map(function (p) { return p - 1; }));
+        copied.forEach(function (p) { out.addPage(p); });
+        var bytes = await out.save();
+        App.status('تم ترتيب ' + order.length + ' صفحة.', 'ok');
+        App.showFiles([{ name: App.baseName(file.name) + '-reordered.pdf', blob: new Blob([bytes], { type: 'application/pdf' }), note: order.length + ' صفحة' }]);
+      } catch (e) { App.status('مش قادر يرتب: ' + (e.message || e), 'err'); }
+      finally { App.busy(false); }
+    });
+  };
+
+  /* ---------- 2) علامة مائية ---------- */
+  App.tools['alama-maiya-pdf'] = function () {
+    var file = null;
+    $('#opacity').addEventListener('input', function () { $('#opacityVal').textContent = $('#opacity').value + '%'; });
+    singlePdf(async function (f) {
+      file = f;
+      var d = await Doc().load(await App.readBuf(f), { ignoreEncryption: true });
+      $('#meta').textContent = f.name + ' — ' + d.getPageCount() + ' صفحة';
+    });
+
+    function textCanvas(text, fontSize) {
+      var c = document.createElement('canvas');
+      var ctx = c.getContext('2d');
+      var font = '700 ' + fontSize + 'px Cairo, Tahoma, "Segoe UI", Arial, sans-serif';
+      ctx.font = font;
+      var w = Math.ceil(ctx.measureText(text).width) + fontSize;
+      var h = Math.ceil(fontSize * 1.7);
+      c.width = Math.max(2, w); c.height = Math.max(2, h);
+      ctx = c.getContext('2d');
+      ctx.font = font;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#5b6b82';
+      ctx.fillText(text, c.width / 2, c.height / 2);
+      return c;
+    }
+
+    $('#run').addEventListener('click', async function () {
+      if (!file) { App.status('اختار ملف PDF الأول.', 'err'); return; }
+      var text = $('#text').value.trim();
+      if (!text) { App.status('اكتب نص العلامة الأول.', 'err'); return; }
+      App.clearResult(); App.busy(true, 'بيتم الإضافة...');
+      try {
+        var D = Doc();
+        var doc = await D.load(await App.readBuf(file), { ignoreEncryption: true });
+        var size = Math.max(10, parseInt($('#size').value, 10) || 46);
+        var op = parseInt($('#opacity').value, 10) / 100;
+        var angle = parseFloat($('#angle').value) || 0;
+        var cv = textCanvas(text, size * 2);
+        var png = await doc.embedPng(new Uint8Array(await (await App.canvasToBlob(cv, 'image/png')).arrayBuffer()));
+        var pages = doc.getPages();
+        var targets = App.parseRanges($('#range').value, pages.length);
+        var rad = angle * Math.PI / 180, cos = Math.cos(rad), sin = Math.sin(rad);
+        targets.forEach(function (n) {
+          var page = pages[n - 1];
+          var pw = page.getWidth(), ph = page.getHeight();
+          var scale = Math.min((pw * 0.85) / png.width, (ph * 0.5) / png.height);
+          var w = png.width * scale, h = png.height * scale;
+          var cx = pw / 2, cy = ph / 2;
+          var x = cx - ((w / 2) * cos - (h / 2) * sin);
+          var y = cy - ((w / 2) * sin + (h / 2) * cos);
+          page.drawImage(png, { x: x, y: y, width: w, height: h, opacity: op, rotate: window.PDFLib.degrees(angle) });
+        });
+        var bytes = await doc.save();
+        App.status('اتضافت العلامة على ' + targets.length + ' صفحة.', 'ok');
+        App.showFiles([{ name: App.baseName(file.name) + '-watermark.pdf', blob: new Blob([bytes], { type: 'application/pdf' }), note: targets.length + ' صفحة' }]);
+      } catch (e) { App.status('مش قادر يضيف العلامة: ' + (e.message || e), 'err'); }
+      finally { App.busy(false); }
+    });
+  };
+
+  /* ---------- 3) استخراج النص ---------- */
+  App.tools['istikhraj-nas-pdf'] = function () {
+    var file = null;
+    singlePdf(async function (f) {
+      file = f;
+      var pdfjs = await App.getPdfjs();
+      var pdf = await pdfjs.getDocument({ data: new Uint8Array(await App.readBuf(f)) }).promise;
+      $('#meta').textContent = f.name + ' — ' + pdf.numPages + ' صفحة';
+    });
+
+    $('#copy').addEventListener('click', async function () {
+      var v = $('#preview').value;
+      if (!v) { App.status('مفيش نص للنسخ.', 'err'); return; }
+      try { await navigator.clipboard.writeText(v); App.status('اتنسخ.', 'ok'); }
+      catch (e) { $('#preview').select(); App.status('اختار النص وانسخه بـ Ctrl+C.', 'info'); }
+    });
+
+    $('#run').addEventListener('click', async function () {
+      if (!file) { App.status('اختار ملف PDF الأول.', 'err'); return; }
+      App.clearResult(); App.busy(true, 'بيتم الاستخراج...');
+      try {
+        var pdfjs = await App.getPdfjs();
+        var pdf = await pdfjs.getDocument({ data: new Uint8Array(await App.readBuf(file)) }).promise;
+        var pages = App.parseRanges($('#range').value, pdf.numPages);
+        var parts = [];
+        for (var k = 0; k < pages.length; k++) {
+          var page = await pdf.getPage(pages[k]);
+          var tc = await page.getTextContent();
+          var line = '', lines = [];
+          tc.items.forEach(function (it) {
+            line += it.str;
+            if (it.hasEOL) { lines.push(line); line = ''; }
+          });
+          if (line) lines.push(line);
+          var body = lines.join('\n').replace(/[ \t]+\n/g, '\n').trim();
+          parts.push(body);
+          App.status('صفحة ' + pages[k] + ' (' + (k + 1) + '/' + pages.length + ')...', 'info', ((k + 1) / pages.length) * 100);
+        }
+        var text = parts.join('\n\n');
+        $('#preview').value = text.slice(0, 4000);
+        App.lastText = text;
+        if (!text.trim()) {
+          App.status('مفيش نص مستخرج — الملف غالبًا صورة ماسحة بدون طبقة نص.', 'err');
+        } else {
+          var blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+          App.status('تم استخراج ' + text.length + ' حرف من ' + pages.length + ' صفحة.', 'ok');
+          App.showFiles([{ name: App.baseName(file.name) + '.txt', blob: blob, note: text.split(/\s+/).filter(Boolean).length + ' كلمة' }]);
+        }
+      } catch (e) { App.status('مش قادر يستخرج: ' + (e.message || e), 'err'); }
+      finally { App.busy(false); }
+    });
+  };
+
+  /* ---------- 4) استخراج الصور ---------- */
+  App.tools['istikhraj-suwar-pdf'] = function () {
+    var file = null;
+    singlePdf(async function (f) {
+      file = f;
+      var pdfjs = await App.getPdfjs();
+      var pdf = await pdfjs.getDocument({ data: new Uint8Array(await App.readBuf(f)) }).promise;
+      $('#meta').textContent = f.name + ' — ' + pdf.numPages + ' صفحة';
+    });
+
+    $('#run').addEventListener('click', async function () {
+      if (!file) { App.status('اختار ملف PDF الأول.', 'err'); return; }
+      App.clearResult(); App.busy(true, 'بيدوّر على الصور...');
+      try {
+        var pdfjs = await App.getPdfjs();
+        var pdf = await pdfjs.getDocument({ data: new Uint8Array(await App.readBuf(file)) }).promise;
+        var minSize = parseInt($('#minSize').value, 10) || 0;
+        var seen = {}, outs = [];
+        for (var p = 1; p <= pdf.numPages; p++) {
+          var page = await pdf.getPage(p);
+          var ops = await page.getOperatorList();
+          try {
+            var probe = document.createElement('canvas');
+            var pv = page.getViewport({ scale: 0.35 });
+            probe.width = Math.max(1, Math.round(pv.width));
+            probe.height = Math.max(1, Math.round(pv.height));
+            await page.render({ canvasContext: probe.getContext('2d'), viewport: pv }).promise;
+          } catch (e) { /* ignore */ }
+          for (var i = 0; i < ops.fnArray.length; i++) {
+            var fn = ops.fnArray[i];
+            if (fn !== pdfjs.OPS.paintImageXObject && fn !== pdfjs.OPS.paintInlineImageXObject) continue;
+            var arg = ops.argsArray[i][0];
+            var img = null;
+            if (fn === pdfjs.OPS.paintInlineImageXObject) img = arg;
+            else {
+              var key = typeof arg === 'string' ? arg : (arg && arg.data ? null : String(arg));
+              if (key === null) img = arg;
+              else { try { img = page.objs.get(key); } catch (e) { img = null; } }
+            }
+            if (!img || !img.width) continue;
+            var id = img.width + 'x' + img.height + ':' + (typeof arg === 'string' ? arg : 'inline');
+            if (seen[id]) continue;
+            seen[id] = 1;
+            if (minSize && Math.min(img.width, img.height) < minSize) continue;
+            var cv = document.createElement('canvas');
+            cv.width = img.width; cv.height = img.height;
+            var ctx = cv.getContext('2d');
+            if (img.bitmap) {
+              ctx.drawImage(img.bitmap, 0, 0);
+              var bmpBlob = await App.canvasToBlob(cv, 'image/png');
+              outs.push({ name: 'image-' + (outs.length + 1) + '-p' + p + '.png', blob: bmpBlob, note: img.width + 'x' + img.height });
+              continue;
+            }
+            if (!img.data) continue;
+            var out = ctx.createImageData(img.width, img.height);
+            var d = img.data;
+            if (img.kind === 3 || d.length === img.width * img.height * 4) {
+              out.data.set(d.subarray(0, out.data.length));
+            } else if (d.length === img.width * img.height * 3) {
+              for (var s = 0, t = 0; t < out.data.length; s += 3, t += 4) {
+                out.data[t] = d[s]; out.data[t + 1] = d[s + 1]; out.data[t + 2] = d[s + 2]; out.data[t + 3] = 255;
+              }
+            } else continue;
+            ctx.putImageData(out, 0, 0);
+            var blob = await App.canvasToBlob(cv, 'image/png');
+            outs.push({ name: 'image-' + (outs.length + 1) + '-p' + p + '.png', blob: blob, note: img.width + '×' + img.height });
+          }
+          App.status('صفحة ' + p + ' من ' + pdf.numPages + '...', 'info', (p / pdf.numPages) * 100);
+        }
+        if (!outs.length) { App.status('مفيش صور مدمجة في الملف. جرّب أداة «PDF إلى صور» لو عايز كل صفحة كصورة.', 'err'); return; }
+        App.status('تم استخراج ' + outs.length + ' صورة.', 'ok');
+        App.showFiles(outs);
+      } catch (e) { App.status('مش قادر يستخرج الصور: ' + (e.message || e), 'err'); }
+      finally { App.busy(false); }
+    });
+  };
+
+  /* ---------- 5) حماية بباسورد ---------- */
+  App.tools['himayat-pdf'] = function () {
+    var file = null;
+    singlePdf(async function (f) { file = f; });
+    $('#run').addEventListener('click', async function () {
+      if (!file) { App.status('اختار ملف PDF الأول.', 'err'); return; }
+      var pass = $('#pass').value;
+      if (!pass || pass.length < 4) { App.status('اكتب كلمة سر ٤ حروف على الأقل.', 'err'); return; }
+      App.clearResult(); App.busy(true, 'بيتم التشفير...');
+      try {
+        var D = Doc();
+        var doc = await D.load(await App.readBuf(file), { ignoreEncryption: true });
+        doc.encrypt({
+          userPassword: pass,
+          ownerPassword: pass,
+          algorithm: 'AES-256',
+          permissions: {
+            printing: $('#allowPrint').checked ? 'highResolution' : false,
+            copying: $('#allowCopy').checked
+          }
+        });
+        var bytes = await doc.save();
+        App.status('الملف اتقفل بتشفير AES-256. افتحه بكلمة السر اللي كتبتها.', 'ok');
+        App.showFiles([{ name: App.baseName(file.name) + '-locked.pdf', blob: new Blob([bytes], { type: 'application/pdf' }), note: 'مقفول بكلمة سر' }]);
+      } catch (e) { App.status('مش قادر يقفل الملف: ' + (e.message || e), 'err'); }
+      finally { App.busy(false); }
+    });
+  };
+
+  /* ---------- 6) إزالة الباسورد ---------- */
+  App.tools['izalat-basword-pdf'] = function () {
+    var file = null;
+    singlePdf(async function (f) { file = f; });
+    $('#run').addEventListener('click', async function () {
+      if (!file) { App.status('اختار ملف PDF الأول.', 'err'); return; }
+      var pass = $('#pass').value;
+      if (!pass) { App.status('اكتب كلمة سر الملف.', 'err'); return; }
+      App.clearResult(); App.busy(true, 'بيتم الفتح...');
+      try {
+        var D = Doc();
+        var doc;
+        try {
+          doc = await D.load(await App.readBuf(file), { password: pass });
+        } catch (e) {
+          throw new Error('كلمة السر غلط أو الملف مش مدعوم');
+        }
+        var bytes = await doc.save();
+        App.status('اتشال القفل — الملف الجديد بيفتح من غير كلمة سر.', 'ok');
+        App.showFiles([{ name: App.baseName(file.name) + '-unlocked.pdf', blob: new Blob([bytes], { type: 'application/pdf' }), note: 'بدون قفل' }]);
+      } catch (e) { App.status('مش قادر يفتح الملف: ' + (e.message || e), 'err'); }
+      finally { App.busy(false); }
+    });
+  };
+
+  /* ---------- 7) توقيع ---------- */
+  App.tools['tawqi-pdf'] = function () {
+    var file = null, pageCount = 0, drawn = false;
+    var pad = $('#pad'), ctx = pad.getContext('2d');
+    ctx.lineWidth = 3.2; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#0f172a';
+    var drawing = false, last = null;
+    function pos(e) {
+      var r = pad.getBoundingClientRect();
+      return { x: (e.clientX - r.left) * (pad.width / r.width), y: (e.clientY - r.top) * (pad.height / r.height) };
+    }
+    pad.addEventListener('pointerdown', function (e) { drawing = true; drawn = true; last = pos(e); pad.setPointerCapture(e.pointerId); });
+    pad.addEventListener('pointermove', function (e) {
+      if (!drawing) return;
+      var p = pos(e);
+      ctx.beginPath(); ctx.moveTo(last.x, last.y); ctx.lineTo(p.x, p.y); ctx.stroke();
+      last = p;
+    });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (ev) { pad.addEventListener(ev, function () { drawing = false; }); });
+    $('#clearSig').addEventListener('click', function () { ctx.clearRect(0, 0, pad.width, pad.height); drawn = false; });
+
+    singlePdf(async function (f) {
+      file = f;
+      var d = await Doc().load(await App.readBuf(f), { ignoreEncryption: true });
+      pageCount = d.getPageCount();
+      $('#page').max = pageCount;
+      $('#meta').textContent = f.name + ' — ' + pageCount + ' صفحة';
+    });
+
+    $('#run').addEventListener('click', async function () {
+      if (!file) { App.status('اختار ملف PDF الأول.', 'err'); return; }
+      if (!drawn) { App.status('ارسم توقيعك في المربع الأول.', 'err'); return; }
+      App.clearResult(); App.busy(true, 'بيتم التوقيع...');
+      try {
+        var D = Doc();
+        var doc = await D.load(await App.readBuf(file), { ignoreEncryption: true });
+        var pages = doc.getPages();
+        var n = Math.min(pages.length, Math.max(1, parseInt($('#page').value, 10) || 1));
+        var png = await doc.embedPng(new Uint8Array(await (await App.canvasToBlob(pad, 'image/png')).arrayBuffer()));
+        var page = pages[n - 1];
+        var w = Math.min(parseInt($('#width').value, 10) || 160, page.getWidth() - 40);
+        var h = png.height * (w / png.width);
+        var m = 28, posKey = $('#pos').value;
+        var x = posKey[1] === 'r' ? page.getWidth() - m - w : posKey[1] === 'l' ? m : (page.getWidth() - w) / 2;
+        var y = posKey[0] === 'b' ? m : page.getHeight() - m - h;
+        page.drawImage(png, { x: x, y: y, width: w, height: h });
+        var bytes = await doc.save();
+        App.status('اتحط التوقيع على صفحة ' + n + '.', 'ok');
+        App.showFiles([{ name: App.baseName(file.name) + '-signed.pdf', blob: new Blob([bytes], { type: 'application/pdf' }), note: 'صفحة ' + n }]);
+      } catch (e) { App.status('مش قادر يوقّع: ' + (e.message || e), 'err'); }
+      finally { App.busy(false); }
+    });
+  };
+
+  /* ---------- 8) معلومات الملف ---------- */
+  App.tools['ma-lomat-pdf'] = function () {
+    function stat(label, value) { return '<div class="stat"><b>' + value + '</b><span>' + label + '</span></div>'; }
+    App.wireDrop({
+      multiple: false,
+      accept: /pdf$/i,
+      onFiles: async function (files) {
+        var f = files[0];
+        App.clearResult();
+        try {
+          var D = Doc();
+          var buf = await App.readBuf(f);
+          var encrypted = false;
+          try {
+            var probe = new TextDecoder('latin1').decode(new Uint8Array(buf).subarray(0, Math.min(buf.byteLength, 4000000)));
+            encrypted = probe.indexOf('/Encrypt') !== -1;
+          } catch (e) { /* ignore */ }
+          var doc = await D.load(buf, { ignoreEncryption: true });
+          var pages = doc.getPages();
+          var first = pages[0];
+          var pw = first ? Math.round(first.getWidth()) : 0;
+          var ph = first ? Math.round(first.getHeight()) : 0;
+          var meta = { title: doc.getTitle() || '', author: doc.getAuthor() || '', producer: doc.getProducer() || '', creator: doc.getCreator() || '' };
+          var html = stat('صفحة', pages.length) + stat('الحجم', App.fmtBytes(f.size)) + stat('مقاس أول صفحة', pw + '×' + ph) + stat('مقفول؟', encrypted ? 'أيوه' : 'لأ');
+          $('#info').innerHTML = html;
+          $('#meta').textContent = [meta.title && 'العنوان: ' + meta.title, meta.author && 'المؤلف: ' + meta.author, meta.producer && 'البرنامج: ' + meta.producer, meta.creator && 'المنشئ: ' + meta.creator].filter(Boolean).join(' · ') || 'مفيش بيانات وصفية مكتوبة في الملف.';
+          App.lastStats = { pages: pages.length, size: f.size, width: pw, height: ph, encrypted: encrypted };
+          App.status('الملف فيه ' + pages.length + ' صفحة.', 'ok');
+        } catch (e) { App.status('مش قادر يقرا الملف: ' + (e.message || e), 'err'); }
+      }
+    });
+    $('#run').addEventListener('click', function () { App.status('اختار ملف من المربع اللي فوق، المعلومات بتظهر لوحدها.', 'info'); });
+  };
+})();
+
 /* أدوات الصور */
 (function () {
   'use strict';
@@ -1082,6 +1475,287 @@
   };
 })();
 
+/* أدوات الصور — الدفعة التانية */
+(function () {
+  'use strict';
+  var App = window.App, $ = App.$;
+
+  /* ---------- 1) دمج صور ---------- */
+  App.tools['damj-suwar'] = function () {
+    var q = new App.Queue($('#list'), $('#clear'), function (items) { $('#run').disabled = items.length === 0; });
+    $('#run').disabled = true;
+    var dir = $('#dir'), colsField = $('#colsField');
+    dir.addEventListener('change', function () { colsField.hidden = dir.value !== 'grid'; });
+    App.wireDrop({
+      multiple: true, accept: /image\//i,
+      onFiles: function (files) { q.add(files); App.status('اتضاف ' + files.length + ' صورة.', 'info'); }
+    });
+    $('#run').addEventListener('click', async function () {
+      if (!q.items.length) return;
+      App.clearResult(); App.busy(true, 'بيتم الدمج...');
+      try {
+        var imgs = [];
+        for (var i = 0; i < q.items.length; i++) {
+          var r = await App.loadImage(q.items[i]);
+          imgs.push({ img: r.img, w: r.img.naturalWidth, h: r.img.naturalHeight });
+          URL.revokeObjectURL(r.url);
+          App.status('قراءة صورة ' + (i + 1) + ' من ' + q.items.length + '...', 'info', ((i + 1) / q.items.length) * 40);
+        }
+        var gap = Math.max(0, parseInt($('#gap').value, 10) || 0);
+        var cols = Math.max(1, parseInt($('#cols').value, 10) || 2);
+        var mode = dir.value;
+        var align = $('#align').value;
+        var W = 0, H = 0, positions = [];
+        if (mode === 'v') {
+          W = Math.max.apply(null, imgs.map(function (x) { return x.w; }));
+          H = imgs.reduce(function (a, x) { return a + x.h; }, 0) + gap * (imgs.length - 1);
+          var y = 0;
+          imgs.forEach(function (x) {
+            var px = align === 'start' ? 0 : align === 'stretch' ? 0 : (W - x.w) / 2;
+            var dw = align === 'stretch' ? W : x.w;
+            positions.push({ x: px, y: y, w: dw, h: x.h, img: x.img });
+            y += x.h + gap;
+          });
+        } else if (mode === 'h') {
+          W = imgs.reduce(function (a, x) { return a + x.w; }, 0) + gap * (imgs.length - 1);
+          H = Math.max.apply(null, imgs.map(function (x) { return x.h; }));
+          var x0 = 0;
+          imgs.forEach(function (x) {
+            var py = align === 'start' ? 0 : align === 'stretch' ? 0 : (H - x.h) / 2;
+            var dh = align === 'stretch' ? H : x.h;
+            positions.push({ x: x0, y: py, w: x.w, h: dh, img: x.img });
+            x0 += x.w + gap;
+          });
+        } else {
+          var colW = [];
+          imgs.forEach(function (x, i) {
+            var c = i % cols;
+            colW[c] = Math.max(colW[c] || 0, x.w);
+          });
+          var rowH = [];
+          imgs.forEach(function (x, i) {
+            var row = Math.floor(i / cols);
+            rowH[row] = Math.max(rowH[row] || 0, x.h);
+          });
+          W = colW.reduce(function (a, b) { return a + b; }, 0) + gap * (cols - 1);
+          H = rowH.reduce(function (a, b) { return a + b; }, 0) + gap * (rowH.length - 1);
+          var yOff = [];
+          var acc = 0;
+          rowH.forEach(function (h, r) { yOff[r] = acc; acc += h + gap; });
+          var xOff = [];
+          acc = 0;
+          colW.forEach(function (w, c) { xOff[c] = acc; acc += w + gap; });
+          imgs.forEach(function (x, i) {
+            var c = i % cols, row = Math.floor(i / cols);
+            positions.push({
+              x: xOff[c] + (colW[c] - x.w) / 2,
+              y: yOff[row] + (rowH[row] - x.h) / 2,
+              w: x.w, h: x.h, img: x.img
+            });
+          });
+        }
+        if (W * H > 120e6) throw new Error('الناتج كبير جدًا (' + Math.round(W) + '×' + Math.round(H) + ') — قلّل عدد الصور');
+        var cv = document.createElement('canvas');
+        cv.width = Math.round(W); cv.height = Math.round(H);
+        var ctx = cv.getContext('2d');
+        ctx.fillStyle = $('#bg').value || '#ffffff';
+        ctx.fillRect(0, 0, cv.width, cv.height);
+        positions.forEach(function (p) { ctx.drawImage(p.img, p.x, p.y, p.w, p.h); });
+        var blob = await App.canvasToBlob(cv, 'image/png');
+        App.status('تم دمج ' + imgs.length + ' صورة في ' + cv.width + '×' + cv.height + '.', 'ok');
+        App.showFiles([{ name: 'merged.png', blob: blob, note: cv.width + '×' + cv.height }]);
+      } catch (e) { App.status('مش قادر يدمج: ' + (e.message || e), 'err'); }
+      finally { App.busy(false); }
+    });
+  };
+
+  /* ---------- 2) تدوير صورة ---------- */
+  App.tools['tadwir-suwar'] = function () {
+    var q = new App.Queue($('#list'), $('#clear'), function (items) { $('#run').disabled = items.length === 0; });
+    $('#run').disabled = true;
+    App.wireDrop({
+      multiple: true, accept: /image\//i,
+      onFiles: function (files) { q.add(files); App.status('اتضاف ' + files.length + ' صورة.', 'info'); }
+    });
+    $('#run').addEventListener('click', async function () {
+      if (!q.items.length) return;
+      App.clearResult(); App.busy(true, 'بيتم التدوير...');
+      try {
+        var angle = parseInt($('#angle').value, 10) || 0;
+        var flip = $('#flip').value;
+        var fmt = $('#format').value;
+        var outs = [];
+        for (var i = 0; i < q.items.length; i++) {
+          var f = q.items[i];
+          var r = await App.loadImage(f);
+          var w = r.img.naturalWidth, h = r.img.naturalHeight;
+          var swap = angle === 90 || angle === 270;
+          var cv = document.createElement('canvas');
+          cv.width = swap ? h : w;
+          cv.height = swap ? w : h;
+          var ctx = cv.getContext('2d');
+          ctx.translate(cv.width / 2, cv.height / 2);
+          ctx.rotate(angle * Math.PI / 180);
+          if (flip === 'h') ctx.scale(-1, 1);
+          if (flip === 'v') ctx.scale(1, -1);
+          ctx.drawImage(r.img, -w / 2, -h / 2);
+          URL.revokeObjectURL(r.url);
+          var type = fmt === 'same' ? (f.type === 'image/png' || f.type === 'image/jpeg' || f.type === 'image/webp' ? f.type : 'image/png') : fmt;
+          if (type === 'image/jpeg') {
+            var cv2 = document.createElement('canvas');
+            cv2.width = cv.width; cv2.height = cv.height;
+            var c2 = cv2.getContext('2d');
+            c2.fillStyle = '#fff'; c2.fillRect(0, 0, cv2.width, cv2.height);
+            c2.drawImage(cv, 0, 0);
+            cv = cv2;
+          }
+          var blob = await App.canvasToBlob(cv, type, 0.92);
+          outs.push({ name: App.baseName(f.name) + '-rotated.' + App.extFor(type), blob: blob, note: cv.width + '×' + cv.height });
+          App.status('صورة ' + (i + 1) + ' من ' + q.items.length + '...', 'info', ((i + 1) / q.items.length) * 100);
+        }
+        App.status('تم تدوير ' + outs.length + ' صورة.', 'ok');
+        App.showFiles(outs);
+      } catch (e) { App.status('مش قادر يدوّر: ' + (e.message || e), 'err'); }
+      finally { App.busy(false); }
+    });
+  };
+
+  /* ---------- 3) علامة مائية على صورة ---------- */
+  App.tools['alama-maiya-suwar'] = function () {
+    var img = null, file = null;
+    $('#opacity').addEventListener('input', function () { $('#opacityVal').textContent = $('#opacity').value + '%'; });
+    App.wireDrop({
+      multiple: false, accept: /image\//i,
+      onFiles: async function (files) {
+        try {
+          file = files[0];
+          var r = await App.loadImage(file);
+          img = r.img;
+          URL.revokeObjectURL(r.url);
+          $('#editor').hidden = false;
+          $('#meta').textContent = file.name + ' — ' + img.naturalWidth + '×' + img.naturalHeight;
+          App.clearResult();
+          App.status('الصورة جاهزة — اكتب نص العلامة ودوس التنفيذ.', 'info');
+        } catch (e) { App.status('مش قادر يفتح الصورة: ' + (e.message || e), 'err'); }
+      }
+    });
+    $('#run').addEventListener('click', async function () {
+      if (!img) { App.status('اختار صورة الأول.', 'err'); return; }
+      var text = $('#text').value.trim();
+      if (!text) { App.status('اكتب نص العلامة.', 'err'); return; }
+      App.clearResult(); App.busy(true, 'بيتم الإضافة...');
+      try {
+        var w = img.naturalWidth, h = img.naturalHeight;
+        var cv = document.createElement('canvas');
+        cv.width = w; cv.height = h;
+        var ctx = cv.getContext('2d');
+        ctx.drawImage(img, 0, 0);
+        var fs = Math.max(10, Math.round(w * (parseFloat($('#size').value) || 5) / 100));
+        ctx.font = '700 ' + fs + 'px Cairo, Tahoma, Arial, sans-serif';
+        ctx.textBaseline = 'alphabetic';
+        var tw = ctx.measureText(text).width;
+        var m = Math.round(w * 0.03);
+        var pos = $('#pos').value;
+        var x = pos[1] === 'r' ? w - m - tw : pos[1] === 'l' ? m : (w - tw) / 2;
+        var y = pos[0] === 'b' ? h - m : pos[0] === 't' ? m + fs : h / 2 + fs / 3;
+        ctx.globalAlpha = parseInt($('#opacity').value, 10) / 100;
+        if ($('#shadow').checked) {
+          ctx.shadowColor = 'rgba(0,0,0,.55)';
+          ctx.shadowBlur = Math.max(2, fs / 6);
+          ctx.shadowOffsetX = 1; ctx.shadowOffsetY = 1;
+        }
+        ctx.fillStyle = $('#color').value || '#ffffff';
+        ctx.fillText(text, x, y);
+        var type = file.type === 'image/png' ? 'image/png' : 'image/jpeg';
+        var blob = await App.canvasToBlob(cv, type, 0.92);
+        App.status('اتضافت العلامة على الصورة.', 'ok');
+        App.showFiles([{ name: App.baseName(file.name) + '-watermarked.' + App.extFor(type), blob: blob, note: w + '×' + h }]);
+      } catch (e) { App.status('مش قادر يضيف العلامة: ' + (e.message || e), 'err'); }
+      finally { App.busy(false); }
+    });
+  };
+
+  /* ---------- 4) تحويل HEIC ---------- */
+  App.tools['tahwil-heic'] = function () {
+    var q = new App.Queue($('#list'), $('#clear'), function (items) { $('#run').disabled = items.length === 0; });
+    $('#run').disabled = true;
+    var fmt = $('#format'), qf = $('#qualityField'), quality = $('#quality');
+    fmt.addEventListener('change', function () { qf.hidden = fmt.value === 'image/png'; });
+    quality.addEventListener('input', function () { $('#qualityVal').textContent = quality.value + '%'; });
+    App.wireDrop({
+      multiple: true,
+      accept: /\.(heic|heif)$/i,
+      onFiles: function (files) { q.add(files); App.status('اتضاف ' + files.length + ' صورة HEIC.', 'info'); }
+    });
+
+    function loadHeif() {
+      if (App._heifMod) return Promise.resolve(App._heifMod);
+      if (App._heif) return App._heif;
+      App.status('بيحمّل مشغّل HEIC أول مرة (حوالي ٢ ميجا)...', 'info');
+      App._heif = new Promise(function (res, rej) {
+        var s = document.createElement('script');
+        s.src = App.root() + 'assets/lib/libheif.js';
+        s.onload = function () {
+          try {
+            var g = window.libheif;
+            if (typeof g === 'function') {
+              var maybe = g();
+              if (maybe && typeof maybe.then === 'function') { maybe.then(function (m) { App._heifMod = m; res(m); }, rej); return; }
+              App._heifMod = maybe; res(maybe); return;
+            }
+            App._heifMod = g; res(g);
+          } catch (e) { rej(e); }
+        };
+        s.onerror = function () { rej(new Error('مش قادر يحمّل مشغّل HEIC')); };
+        document.head.appendChild(s);
+      });
+      return App._heif;
+    }
+
+    $('#run').addEventListener('click', async function () {
+      if (!q.items.length) return;
+      App.clearResult(); App.busy(true, 'بيتم التحويل...');
+      try {
+        var lib = await loadHeif();
+        var decoder = new lib.HeifDecoder();
+        var type = fmt.value, ext = App.extFor(type), qual = parseInt(quality.value, 10) / 100;
+        var outs = [];
+        for (var i = 0; i < q.items.length; i++) {
+          var f = q.items[i];
+          var buf = new Uint8Array(await App.readBuf(f));
+          var images = decoder.decode(buf);
+          if (!images || !images.length) throw new Error('الملف مش صورة HEIC صالحة');
+          var im = images[0];
+          var w = im.get_width(), h = im.get_height();
+          var cv = document.createElement('canvas');
+          cv.width = w; cv.height = h;
+          var ctx = cv.getContext('2d');
+          var idata = ctx.createImageData(w, h);
+          await new Promise(function (res, rej) {
+            im.display(idata, function (out) { out ? res(out) : rej(new Error('فشل فك الصورة')); });
+          });
+          ctx.putImageData(idata, 0, 0);
+          if (type === 'image/jpeg') {
+            var cv2 = document.createElement('canvas');
+            cv2.width = w; cv2.height = h;
+            var c2 = cv2.getContext('2d');
+            c2.fillStyle = '#fff'; c2.fillRect(0, 0, w, h);
+            c2.drawImage(cv, 0, 0);
+            cv = cv2;
+          }
+          var blob = await App.canvasToBlob(cv, type, qual);
+          outs.push({ name: App.baseName(f.name) + '.' + ext, blob: blob, note: w + '×' + h });
+          if (im.free) im.free();
+          App.status('صورة ' + (i + 1) + ' من ' + q.items.length + '...', 'info', ((i + 1) / q.items.length) * 100);
+        }
+        App.status('تم تحويل ' + outs.length + ' صورة.', 'ok');
+        App.showFiles(outs);
+      } catch (e) { App.status('مش قادر يحوّل: ' + (e.message || e), 'err'); }
+      finally { App.busy(false); }
+    });
+  };
+})();
+
 /* أدوات النصوص */
 (function () {
   'use strict';
@@ -1200,5 +1874,142 @@
       App.status('النتيجة بقت القائمة الأساسية.', 'ok');
     });
     run();
+  };
+})();
+
+/* أدوات النصوص — الدفعة التانية */
+(function () {
+  'use strict';
+  var App = window.App, $ = App.$;
+
+  function wireCopy(slug) {
+    var out = $('#out');
+    var copy = $('#copy');
+    if (copy) copy.addEventListener('click', async function () {
+      if (!out.value) { App.status('مفيش نتيجة للنسخ.', 'err'); return; }
+      try { await navigator.clipboard.writeText(out.value); App.status('اتنسخ.', 'ok'); }
+      catch (e) { out.select(); App.status('اختار النص وانسخه بـ Ctrl+C.', 'info'); }
+    });
+    var use = $('#useAsInput');
+    if (use) use.addEventListener('click', function () {
+      if (!out.value) return;
+      $('#txt').value = out.value;
+      $('#txt').dispatchEvent(new Event('input'));
+      App.status('الناتج بقى النص الأساسي.', 'ok');
+    });
+  }
+
+  /* ---------- 1) إزالة التشكيل ---------- */
+  App.tools['izalat-tashkeel'] = function () {
+    var txt = $('#txt'), out = $('#out'), meta = $('#meta');
+    function run() {
+      var s = txt.value;
+      var before = s.length;
+      var res = s.replace(/[\u064B-\u0652\u0670\u06D6-\u06ED]/g, '');
+      if ($('#tatweel').checked) res = res.replace(/\u0640/g, '');
+      out.value = res;
+      if (meta) meta.textContent = 'اتشال ' + (before - res.length) + ' علامة تشكيل من ' + before + ' حرف.';
+      App.lastStats = { removed: before - res.length, length: res.length };
+    }
+    txt.addEventListener('input', run);
+    $('#tatweel').addEventListener('change', run);
+    wireCopy('izalat-tashkeel');
+    run();
+  };
+
+  /* ---------- 2) ترتيب الأسطر ---------- */
+  App.tools['tartib-asr'] = function () {
+    var txt = $('#txt'), out = $('#out');
+    function run() {
+      var lines = txt.value.split(/\r\n|\r|\n/);
+      var trim = $('#trim').checked, dropEmpty = $('#dropEmpty').checked;
+      lines = lines.map(function (l) { return trim ? l.trim() : l; });
+      if (dropEmpty) lines = lines.filter(function (l) { return l.length > 0; });
+      var mode = $('#mode').value;
+      if (mode === 'az') lines.sort(function (a, b) { return a.localeCompare(b, 'ar'); });
+      else if (mode === 'za') lines.sort(function (a, b) { return b.localeCompare(a, 'ar'); });
+      else if (mode === 'len') lines.sort(function (a, b) { return a.length - b.length; });
+      else if (mode === 'lenDesc') lines.sort(function (a, b) { return b.length - a.length; });
+      else if (mode === 'shuffle') {
+        for (var i = lines.length - 1; i > 0; i--) {
+          var j = Math.floor(Math.random() * (i + 1));
+          var t = lines[i]; lines[i] = lines[j]; lines[j] = t;
+        }
+      }
+      out.value = lines.join('\n');
+      App.lastStats = { count: lines.length };
+    }
+    ['mode', 'trim', 'dropEmpty'].forEach(function (id) {
+      var el = $('#' + id);
+      if (el) el.addEventListener('change', run);
+    });
+    txt.addEventListener('input', run);
+    wireCopy('tartib-asr');
+    run();
+  };
+
+  /* ---------- 3) تحويل الأرقام ---------- */
+  App.tools['aqsam-arqam'] = function () {
+    var AR = '٠١٢٣٤٥٦٧٨٩', FA = '۰۱۲۳۴۵۶۷۸۹', EN = '0123456789';
+    var txt = $('#txt'), out = $('#out'), meta = $('#meta');
+    function run() {
+      var s = txt.value, n = 0;
+      var res = s.replace(/[0-9٠-٩۰-۹]/g, function (ch) {
+        n++;
+        if ($('#mode').value === 'toLatin') {
+          var i1 = AR.indexOf(ch), i2 = FA.indexOf(ch), i3 = EN.indexOf(ch);
+          return i3 !== -1 ? ch : (i1 !== -1 ? EN[i1] : EN[i2]);
+        }
+        var k = EN.indexOf(ch);
+        return k !== -1 ? AR[k] : ch;
+      });
+      out.value = res;
+      if (meta) meta.textContent = 'اتحول ' + n + ' رقم.';
+      App.lastStats = { converted: n };
+    }
+    txt.addEventListener('input', run);
+    $('#mode').addEventListener('change', run);
+    wireCopy('aqsam-arqam');
+    run();
+  };
+
+  /* ---------- 4) Base64 ---------- */
+  App.tools['base64'] = function () {
+    var txt = $('#txt'), out = $('#out'), meta = $('#meta');
+    function toB64(str) {
+      var bytes = new TextEncoder().encode(str);
+      var bin = '';
+      for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+      return btoa(bin);
+    }
+    function fromB64(b64) {
+      var clean = b64.replace(/\s+/g, '');
+      var bin = atob(clean);
+      var bytes = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+    }
+    document.querySelectorAll('#ops [data-op]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var v = txt.value;
+        if (!v.trim()) { App.status('اكتب نص الأول.', 'err'); return; }
+        try {
+          if (b.dataset.op === 'encode') {
+            out.value = toB64(v);
+            if (meta) meta.textContent = 'الناتج ' + out.value.length + ' حرف Base64.';
+            App.status('اتشفّر.', 'ok');
+          } else {
+            out.value = fromB64(v);
+            if (meta) meta.textContent = 'الناتج ' + out.value.length + ' حرف.';
+            App.status('اتفك التشفير.', 'ok');
+          }
+        } catch (e) {
+          out.value = '';
+          if (meta) meta.textContent = '';
+          App.status('النص ده مش Base64 صحيح.', 'err');
+        }
+      });
+    });
+    wireCopy('base64');
   };
 })();

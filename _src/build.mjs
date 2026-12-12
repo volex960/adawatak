@@ -1,6 +1,9 @@
 import { PDF_TOOLS } from './data-pdf.mjs';
 import { IMG_TOOLS } from './data-img.mjs';
 import { TEXT_TOOLS } from './data-text.mjs';
+import { PDF_TOOLS2 } from './data-pdf2.mjs';
+import { IMG_TOOLS2 } from './data-img2.mjs';
+import { TEXT_TOOLS2 } from './data-text2.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -17,7 +20,7 @@ const CATS = {
   text: { name: 'أدوات النصوص', desc: 'عد الكلمات والأحرف، تحويل حالة الأحرف، وتنقية القوائم من التكرار.' }
 };
 
-const TOOLS = [...PDF_TOOLS, ...IMG_TOOLS, ...TEXT_TOOLS];
+const TOOLS = [...PDF_TOOLS, ...PDF_TOOLS2, ...IMG_TOOLS, ...IMG_TOOLS2, ...TEXT_TOOLS, ...TEXT_TOOLS2];
 
 const ICONS = {
   pdf: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M9 13h6M9 17h4"/></svg>',
@@ -473,7 +476,7 @@ writeFile('assets/favicon.svg', FAVICON);
 writeFile('assets/css/style.css', fs.readFileSync(path.join(SRC, 'style.css'), 'utf8'));
 writeFile('assets/js/home.js', HOME_JS);
 
-const JS_PARTS = ['core.js', 'pdf.js', 'img.js', 'text.js']
+const JS_PARTS = ['core.js', 'pdf.js', 'pdf2.js', 'img.js', 'img2.js', 'text.js', 'text2.js']
   .map(f => fs.readFileSync(path.join(SRC, 'js', f), 'utf8'));
 writeFile('assets/js/tools.js', JS_PARTS.join('\n'));
 
