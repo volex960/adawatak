@@ -271,13 +271,22 @@
   };
 
   /* ---------- boot ---------- */
-  document.addEventListener('DOMContentLoaded', function () {
+  function bootTool() {
     var slug = document.body.dataset.tool;
+    if (!slug) {
+      var host = document.querySelector('.aw-page[data-tool]');
+      slug = host && host.getAttribute('data-tool');
+    }
     if (!slug) return;
     var fn = App.tools[slug];
     if (!fn) { App.status('الأداة دي لسه بتتحمّل...', 'info'); return; }
     try { fn(); } catch (e) { App.status('حصل خطأ: ' + e.message, 'err'); }
-  });
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', bootTool);
+  } else {
+    bootTool();
+  }
 })();
 
 /* أدوات PDF */
